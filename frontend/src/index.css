@@ -796,6 +796,48 @@ td.actions {
 
 /* ------------------------------------------------------------ mobile */
 
+.help-launcher {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  z-index: 50;
+  box-shadow: var(--card-shadow);
+  border-color: var(--primary);
+}
+
+.help-launcher kbd { font: inherit; font-weight: 700; }
+
+.help-dialog {
+  width: min(820px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 0;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  color: var(--text-main);
+  background: var(--bg-surface);
+  box-shadow: var(--card-shadow);
+}
+
+.help-dialog[open] { display: flex; flex-direction: column; }
+.help-dialog::backdrop { background: var(--overlay); }
+.help-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--border-color);
+}
+.help-header h2 { margin: 0 0 4px; }
+.help-header p { margin: 0; color: var(--text-sub); font-size: 0.85rem; }
+.help-body { padding: 16px 20px; overflow-y: auto; min-height: 0; }
+.help-index { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 24px; }
+.help-index .btn { font-size: 0.85rem; padding: 8px 12px; }
+.help-dialog article { line-height: 1.6; overflow-wrap: anywhere; }
+.help-dialog li { margin-bottom: 12px; }
+.help-dialog ol { padding-left: 24px; }
+
 @media (max-width: 800px) {
   .shell,
   .shell.collapsed {
