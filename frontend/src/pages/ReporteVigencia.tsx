@@ -12,6 +12,13 @@ import Paginacion from "../components/Paginacion";
 import { useLoad } from "../lib/useLoad";
 import { usePaginacion } from "../lib/usePaginacion";
 
+const columnas = ["Carrera", "Promoción", "Malla", "Fin regular", "Vigente hasta", "Gracia", "Estado"];
+function csvValue(value: string | number) {
+  let text = String(value);
+  if (/^[=+@\-\t\r]/.test(text)) text = "'" + text;
+  return '"' + text.replaceAll('"', '""') + '"';
+}
+
 interface Promocion {
   id: string;
   carrera_id: string;
@@ -29,7 +36,7 @@ interface Promocion {
 function Consulta() {
   const promociones = useLoad<Promocion>("/promociones");
   const [carreraId, setCarreraId] = useState("");
-  const [soloVigentes, setSoloVigentes] = useState(false);
+  const [estado, setEstado] = useState("");
 
   const carreras = useMemo(() => {
     const porId = new Map(
@@ -45,14 +52,28 @@ function Consulta() {
     () =>
       promociones.data
         .filter((p) => !carreraId || p.carrera_id === carreraId)
-        .filter((p) => !soloVigentes || p.vigente)
+        .filter((p) => !estado || (estado === "vigente") === p.vigente)
         .sort(
           (a, b) => a.carrera.localeCompare(b.carrera, "es") || b.anio - a.anio,
         ),
-    [promociones.data, carreraId, soloVigentes],
+    [promociones.data, carreraId, estado],
   );
   const paginacion = usePaginacion(filtradas);
   const anioActual = new Date().getFullYear();
+
+  function descargar() {
+    const filas = filtradas.map((p) => [
+      `${p.carrera_codigo} · ${p.carrera}`, p.anio, `v${p.malla_version} · ${p.malla_nombre}`,
+      p.anio_fin_regular, p.anio_fin_vigencia, p.anios_gracia, p.vigente ? "Vigente" : "Vencida",
+    ]);
+    const csv = [columnas, ...filas].map((fila) => fila.map(csvValue).join(";")).join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF", csv], { type: "text/csv;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "vigencia-promociones.csv";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
 
   if (promociones.loading) return <p className="muted">Cargando…</p>;
   if (promociones.error) return <p className="error">{promociones.error}</p>;
@@ -62,7 +83,7 @@ function Consulta() {
       <div className="toolbar">
         <label className="reporte-malla-filtro">
           Carrera
-          <select value={carreraId} onChange={(e) => setCarreraId(e.target.value)}>
+          <select value={carreraId} onChange={(e) => { setCarreraId(e.target.value); paginacion.reiniciar(); }}>
             <option value="">Todas las carreras</option>
             {carreras.map((c) => (
               <option key={c.id} value={c.id}>
@@ -71,14 +92,15 @@ function Consulta() {
             ))}
           </select>
         </label>
-        <label className="check">
-          <input
-            type="checkbox"
-            checked={soloVigentes}
-            onChange={(e) => setSoloVigentes(e.target.checked)}
-          />
-          Solo vigentes
+        <label>
+          Estado
+          <select value={estado} onChange={(e) => { setEstado(e.target.value); paginacion.reiniciar(); }}>
+            <option value="">Todos</option>
+            <option value="vigente">Vigente</option>
+            <option value="vencida">Vencida</option>
+          </select>
         </label>
+        <button className="btn" onClick={descargar} disabled={!filtradas.length}>Descargar CSV</button>
       </div>
       <p className="muted">
         {filtradas.length} promoción(es) · {filtradas.filter((p) => p.vigente).length} vigente(s)
@@ -122,7 +144,7 @@ function Consulta() {
             {filtradas.length === 0 && (
               <tr>
                 <td colSpan={7} className="muted">
-                  No hay promociones que coincidan con el filtro.
+                  No hay promociones para los filtros seleccionados.
                 </td>
               </tr>
             )}
@@ -147,7 +169,7 @@ export default function ReporteVigencia() {
       {can("promociones.leer") ? (
         <Consulta />
       ) : (
-        <p className="error">No tenés permiso para consultar promociones.</p>
+        <p role="alert" className="error">No tenés permiso para consultar promociones.</p>
       )}
     </>
   );
