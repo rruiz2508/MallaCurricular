@@ -1,5 +1,7 @@
 # QA de integración — Sprint 3
 
+> Registro histórico del 30/11/2026. Las pruebas de pantalla posteriores están en [QA_Pruebas_Pantalla.md](QA_Pruebas_Pantalla.md).
+
 Fecha: 30 de noviembre de 2026.
 
 La integración parte de `main` (`a6b4173`) y conserva las contribuciones existentes de backend, autenticación, migraciones, reportes, paginación y documentación. No se ejecutaron migraciones, pruebas contra la base de datos de producción ni cambios de datos durante esta integración.
