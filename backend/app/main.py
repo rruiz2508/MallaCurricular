@@ -5,6 +5,7 @@ Se ejecuta con::
     uvicorn app.main:app --reload
 """
 
+import mimetypes
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException
@@ -42,6 +43,12 @@ async def health() -> dict[str, str]:
 # en http://localhost:8000, sin servidor de desarrollo de Vite ni IDE. Con ``dist`` ausente
 # (desarrollo normal) no se registra nada y todo funciona como antes.
 _DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+
+# En Windows, ``mimetypes`` toma los tipos del registro y algunos programas dejan ``.js`` como
+# ``text/plain``. El navegador no ejecuta un módulo servido así y la página queda en blanco,
+# por eso los tipos del frontend compilado se fijan aquí.
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
 
 if (_DIST / "index.html").is_file():
     if (_DIST / "assets").is_dir():

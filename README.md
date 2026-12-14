@@ -60,7 +60,8 @@ El sistema centraliza y ordena la información académica relacionada con facult
 | Migraciones | Migraciones SQL versionadas (Alembic si se requiere) |
 | API | REST sobre HTTP/JSON, versionada bajo `/api/v1` |
 | Calidad backend | Pytest, pytest-asyncio, Ruff, mypy |
-| Calidad frontend | TypeScript en modo estricto y build de Vite (sin pruebas automatizadas todavía) |
+| Calidad frontend | TypeScript en modo estricto, Vitest con Testing Library y build de Vite |
+| Integración continua | GitHub Actions (`.github/workflows/qa.yml`) |
 
 ## Arquitectura y organización técnica
 
@@ -78,7 +79,10 @@ backend/
     core/              # configuración, conexión, validación de JWT y cliente de la Admin API de Supabase
   tests/               # pruebas de API, JWT y esquemas
 frontend/
+  tests/               # pruebas de la ayuda F1 y del reporte de vigencia (Vitest)
+  tools/               # export-manual.mjs: genera Docs/Manual_de_Usuario.md
   src/
+    help/              # contenido del manual y ventana de ayuda F1
     auth/              # sesión de Supabase y perfil/permisos
     components/        # layout, tarjetas de módulos y modal reutilizable
     lib/               # cliente HTTP y de Supabase, tema claro/oscuro, hook de carga y tipos de la API
@@ -87,7 +91,8 @@ frontend/
 supabase/
   migrations/          # migraciones SQL versionadas
   seed/                # datos de prueba (LCI-SI, promoción 2023)
-Docs/                  # acta de constitución, guía de interfaz y currículum de referencia
+Docs/                  # acta, manual de usuario, registros de QA, guía de interfaz y currículum
+.github/workflows/     # QA de frontend y backend en cada push y pull request
 ```
 
 ## Puesta en marcha
@@ -95,7 +100,7 @@ Docs/                  # acta de constitución, guía de interfaz y currículum 
 ### Requisitos
 
 - Python 3.12 o superior.
-- Node.js 20 o superior.
+- Node.js 20.19+ o 22.12+ para compilar; para las pruebas del frontend, 22.22.2+ o 24.15+ (la integración continua usa Node 24).
 - Proyecto Supabase con Auth y Postgres.
 
 ### 1. Base de datos
@@ -117,7 +122,7 @@ Deben ejecutarse en Supabase porque usan `auth.users` y `auth.uid()`. El resulta
 ```bash
 cd backend
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate        # en Windows (PowerShell): .venv\Scripts\Activate.ps1
 pip install -e ".[dev]"
 cp .env.example .env
 uvicorn app.main:app --reload
@@ -180,6 +185,17 @@ cd ../backend && uvicorn app.main:app --port 8000
 ```
 
 Los archivos `backend/.env` y `frontend/.env.local` siguen siendo necesarios (la base y la autenticación están en Supabase). Para distribuirlo como `.exe` se puede empaquetar este modo con PyInstaller.
+
+`iniciar.bat` solo compila el frontend si falta `frontend/dist`. **Después de actualizar el código o de cambiar `frontend/.env.local`, borre `frontend/dist`** para que se vuelva a compilar; si no, se sigue sirviendo la versión anterior.
+
+### Problemas frecuentes
+
+| Síntoma | Causa y solución |
+|---|---|
+| Después de ingresar aparece "No se pudo cargar tu perfil" y la consola del backend muestra `password authentication failed` | La contraseña de `DATABASE_URL` en `backend/.env` no es la vigente. Corríjala (los símbolos como `@`, `#` o `/` van codificados) y reinicie el backend. Restablecerla en Supabase afecta a todo el equipo. |
+| Página en blanco en modo autónomo y la consola del navegador rechaza un script con tipo `text/plain` | El registro de Windows asocia `.js` con texto plano. El backend ya fija el tipo correcto: actualice el código y reinícielo. |
+| Faltan pantallas o funciones recientes | `frontend/dist` es de una versión anterior: bórrelo y vuelva a ejecutar `iniciar.bat`. |
+| `npm run build` no encuentra un módulo (por ejemplo, `jspdf`) | Se agregaron dependencias: ejecute `npm ci` en `frontend/`. |
 
 ## API
 
@@ -257,15 +273,19 @@ mypy app
 
 ```bash
 cd frontend
-npm run build
+npm ci
+npm run qa     # pruebas (Vitest) y build
 ```
 
-El backend tiene pruebas de API, de validación de JWT y de los esquemas de entrada (facultades, roles, usuarios y módulos académicos). El frontend aún no tiene pruebas automatizadas: se valida con el build de TypeScript/Vite y con pruebas manuales de las pantallas.
+El backend tiene pruebas de API, de validación de JWT, de los esquemas de entrada, de la protección del último administrador y de los tipos de archivo del modo autónomo. El frontend tiene pruebas de la ayuda F1 y del reporte de vigencia; el resto de las pantallas se valida manualmente (ver los registros de QA).
+
+El texto del manual se edita en `frontend/src/help/manual.ts`; `Docs/Manual_de_Usuario.md` se regenera desde `frontend/` con `node tools/export-manual.mjs`.
 
 ## Documentación
 
 - [Acta de constitución del proyecto](Docs/Acta_Constitucion_Gestion_Malla_Curricular.pdf)
 - [Manual de usuario](Docs/Manual_de_Usuario.md): también dentro de la aplicación con la tecla **F1**.
+- [QA de integración del Sprint 3](Docs/QA_Sprint_3.md) y [pruebas de pantalla de inicio de sesión y ayuda F1](Docs/QA_Pruebas_Pantalla.md).
 - [Guía de rediseño de interfaz](Docs/guia_ui.md): paleta, modo claro/oscuro y componentes.
 - [Currículum propuesto 2023 de LCI-SI](<Docs/Curriculum_Propuesto_2023 - LCI-SI_Ruiz_Robert.pdf>): reporte de referencia que la estructura de datos debe poder producir.
 - Migraciones SQL: `supabase/migrations/`; datos de prueba: `supabase/seed/`.

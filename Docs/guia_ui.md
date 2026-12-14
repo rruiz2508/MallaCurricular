@@ -2,6 +2,8 @@
 
 Este documento recopila las recomendaciones de diseño, paleta de colores adaptable (Modo Claro / Modo Oscuro), rediseño de componentes y código de ejemplo para modernizar la interfaz del sistema académico.
 
+> Este documento es la propuesta de rediseño. Los nombres y valores vigentes de las variables de color están en `frontend/src/index.css` y pueden diferir de la tabla de la sección 2.
+
 ---
 
 ## 1. Diagnóstico de la Interfaz Actual
